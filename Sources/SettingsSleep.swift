@@ -29,13 +29,13 @@ struct SleepSettings: View {
                         }
                         Text(helperStatus).foregroundStyle(.secondary)
                         if controller.helperState != .ready {
-                            Button(controller.helperState == .notRegistered ? "Set Up…" : "Open Login Items…") { controller.setUpHelper() }
+                            Button(controller.helperState == .notRegistered ? "Set Up…" : "Open System Settings…") { controller.setUpHelper() }
                                 .controlSize(.small)
                         }
                     }
                 }
             } footer: {
-                Text("Keeps your Mac and everything on it running even with the lid closed. When you close the lid without an external display connected, Amped locks the screen and turns off the display. This changes a system power setting through Amped’s helper, which you approve once in Login Items, and Amped turns it back off when it quits.")
+                Text("Keeps your Mac and everything on it running even with the lid closed. When you close the lid without an external display connected, Amped locks the screen and turns off the display. This changes a system power setting through Amped’s helper, which you allow once under Background App Activity in System Settings, and Amped turns it back off when it quits.")
             }
 
             Section {

@@ -114,7 +114,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleLidClosed() {
-        // Without an approved helper this opens Login Items in System Settings, which an open menu would cover.
+        // Without an approved helper this opens System Settings, which an open menu would cover.
         if HelperClient.shared.registrationState != .ready { menu.cancelTracking() }
         Task { await controller.setLidClosed(!controller.lidClosed) }
     }
