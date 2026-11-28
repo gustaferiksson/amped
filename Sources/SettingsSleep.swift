@@ -21,17 +21,21 @@ struct SleepSettings: View {
                 ))
 
                 LabeledContent("Helper") {
-                    HStack {
+                    HStack(spacing: 8) {
+                        if controller.helperState == .ready {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                        } else if controller.helperState != .notRegistered {
+                            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                        }
                         Text(helperStatus).foregroundStyle(.secondary)
-                        if controller.helperState == .notRegistered {
-                            Button("Set Up…") { controller.setUpHelper() }.controlSize(.small)
-                        } else if controller.helperState != .ready {
-                            Button("Open Login Items…") { HelperClient.shared.openSettings() }.controlSize(.small)
+                        if controller.helperState != .ready {
+                            Button(controller.helperState == .notRegistered ? "Set Up…" : "Open Login Items…") { controller.setUpHelper() }
+                                .controlSize(.small)
                         }
                     }
                 }
             } footer: {
-                Text("Keeps your Mac and everything on it running even with the lid closed. When you close the lid without an external display connected, Amped locks the screen and turns off the display. This changes a system power setting, needs Amped’s helper or an administrator password, and Amped turns it back off when it quits.")
+                Text("Keeps your Mac and everything on it running even with the lid closed. When you close the lid without an external display connected, Amped locks the screen and turns off the display. This changes a system power setting through Amped’s helper, which you approve once in Login Items, and Amped turns it back off when it quits.")
             }
 
             Section {
@@ -48,8 +52,8 @@ struct SleepSettings: View {
     }
 
     private var helperStatus: String {
-        if controller.helperState == .ready { return "Ready" }
-        if controller.helperState == .needsApproval { return "Turned off in Login Items" }
+        if controller.helperState == .ready { return "Approved" }
+        if controller.helperState == .needsApproval { return "Needs approval" }
         if controller.helperState == .notRegistered { return "Not set up" }
         return "Not responding"
     }
