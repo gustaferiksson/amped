@@ -34,10 +34,10 @@ struct LidClosedRow: View {
     }
 
     private var subtitle: String {
-        if controller.awaitingApproval { return "Turn on Amped in Login Items to continue" }
+        if controller.awaitingApproval { return "Turn on Amped under Background App Activity" }
         if let pending = controller.pendingLidClosed { return pending ? "Turning on…" : "Turning off…" }
         if controller.lidClosed { return "On · locks when the lid closes" }
-        if controller.helperState == .needsApproval { return "Off · needs approval in Login Items" }
+        if controller.helperState == .needsApproval { return "Off · allow Amped under Background App Activity" }
         return "Off"
     }
 }
