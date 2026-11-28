@@ -13,6 +13,7 @@ final class SleepController: ObservableObject {
     }
 
     @Published private(set) var pendingLidClosed: Bool?
+    @Published private(set) var awaitingApproval = false
 
     @Published private(set) var lidClosed = false {
         didSet { mirrorControlState() }
@@ -130,12 +131,15 @@ final class SleepController: ObservableObject {
     }
 
     private func enableOnceApproved() {
+        awaitingApproval = true
         approvalWait = Task {
+            defer { awaitingApproval = false }
             for _ in 0..<180 {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
                 guard HelperClient.shared.registrationState == .ready else { continue }
                 helperState = .ready
+                awaitingApproval = false
                 await setLidClosed(true)
                 return
             }
