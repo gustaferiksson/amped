@@ -245,11 +245,4 @@ final class SleepController: ObservableObject {
         if keepAwake { return "pill.fill" }
         return "pill"
     }
-
-    var statusText: String {
-        let battery = batteryPercent.map { " · \($0)%" } ?? ""
-        if lidClosed { return "Awake, even with the lid closed\(battery)" }
-        if keepAwake { return "Awake\(battery)" }
-        return "Sleep allowed\(battery)"
-    }
 }

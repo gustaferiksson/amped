@@ -12,7 +12,7 @@ struct AmpedApp: App {
         } label: {
             MenuBarLabel(controller: controller)
         }
-        .menuBarExtraStyle(.menu)
+        .menuBarExtraStyle(.window)
 
         Settings {
             SettingsView(controller: controller)

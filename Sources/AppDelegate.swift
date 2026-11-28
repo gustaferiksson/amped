@@ -8,6 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { await SettingsSnapshot.capture(to: output) { _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: false) } }
             return
         }
+        if let output = MenuSnapshot.output {
+            MenuSnapshot.capture(to: output)
+        }
 #endif
         Task { await SleepController.shared.refreshHelper() }
         AppUpdater.registerDefaults()
