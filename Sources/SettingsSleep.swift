@@ -17,8 +17,19 @@ struct SleepSettings: View {
             Section {
                 Toggle("Keep running while locked", isOn: Binding(
                     get: { controller.lidClosed },
-                    set: { controller.setLidClosed($0) }
+                    set: { on in Task { await controller.setLidClosed(on) } }
                 ))
+
+                LabeledContent("Helper") {
+                    HStack {
+                        Text(helperStatus).foregroundStyle(.secondary)
+                        if controller.helperState == .notRegistered {
+                            Button("Set Up…") { controller.setUpHelper() }.controlSize(.small)
+                        } else if controller.helperState != .ready {
+                            Button("Open Login Items…") { HelperClient.shared.openSettings() }.controlSize(.small)
+                        }
+                    }
+                }
             } footer: {
                 Text("Keeps your Mac and everything on it running even with the lid closed. When you close the lid without an external display connected, Amped locks the screen and turns off the display. This changes a system power setting, needs Amped’s helper or an administrator password, and Amped turns it back off when it quits.")
             }
@@ -33,6 +44,13 @@ struct SleepSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 360)
+        .frame(height: 400)
+    }
+
+    private var helperStatus: String {
+        if controller.helperState == .ready { return "Ready" }
+        if controller.helperState == .needsApproval { return "Turned off in Login Items" }
+        if controller.helperState == .notRegistered { return "Not set up" }
+        return "Not responding"
     }
 }

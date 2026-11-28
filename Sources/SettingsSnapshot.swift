@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import SwiftUI
 
 @MainActor
 enum SettingsSnapshot {

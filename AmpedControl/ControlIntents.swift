@@ -14,7 +14,7 @@ struct SetAmpedActiveIntent: SetValueIntent {
 #if AMPED_CONTROL_EXTENSION
         throw CocoaError(.featureUnsupported)
 #else
-        SleepController.shared.setActive(value)
+        await SleepController.shared.setActive(value)
 #endif
         return .result()
     }
@@ -32,7 +32,7 @@ struct SetLidClosedIntent: SetValueIntent {
 #if AMPED_CONTROL_EXTENSION
         throw CocoaError(.featureUnsupported)
 #else
-        SleepController.shared.setLidClosed(value)
+        await SleepController.shared.setLidClosed(value)
 #endif
         return .result()
     }
