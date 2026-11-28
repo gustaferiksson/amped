@@ -62,7 +62,10 @@ private struct BadgeRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .semibold))
+                .resizable()
+                .scaledToFit()
+                .fontWeight(.semibold)
+                .frame(width: 14, height: 14)
                 .foregroundStyle(isOn ? Color.white : .primary)
                 .frame(width: StatusMenu.badgeSize, height: StatusMenu.badgeSize)
                 .background(isOn ? tint : .primary.opacity(0.1), in: .circle)
