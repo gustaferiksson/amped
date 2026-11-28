@@ -27,10 +27,18 @@ struct LidClosedRow: View {
                 symbol: "laptopcomputer",
                 tint: .accentColor,
                 title: "Keep Running While Locked",
-                subtitle: controller.pendingLidClosed.map { $0 ? "Turning on…" : "Turning off…" } ?? (controller.lidClosed ? "On · locks when the lid closes" : "Off"),
+                subtitle: subtitle,
                 isOn: controller.pendingLidClosed ?? controller.lidClosed
             )
         }
+    }
+
+    private var subtitle: String {
+        if controller.awaitingApproval { return "Turn on Amped in Login Items to continue" }
+        if let pending = controller.pendingLidClosed { return pending ? "Turning on…" : "Turning off…" }
+        if controller.lidClosed { return "On · locks when the lid closes" }
+        if controller.helperState == .needsApproval { return "Off · needs approval in Login Items" }
+        return "Off"
     }
 }
 
