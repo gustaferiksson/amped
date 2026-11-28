@@ -13,6 +13,10 @@ final class HelperService: NSObject, HelperProtocol {
             reply(false)
         }
     }
+
+    func ping(withReply reply: @escaping () -> Void) {
+        reply()
+    }
 }
 
 final class HelperListenerDelegate: NSObject, NSXPCListenerDelegate {

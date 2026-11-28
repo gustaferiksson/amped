@@ -13,7 +13,7 @@ struct MenuContent: View {
 
         Toggle("Keep Running While Locked", isOn: Binding(
             get: { controller.lidClosed },
-            set: { controller.setLidClosed($0) }
+            set: { on in Task { await controller.setLidClosed(on) } }
         ))
 
         Divider()

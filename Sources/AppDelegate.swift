@@ -9,12 +9,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 #endif
+        Task { await SleepController.shared.refreshHelper() }
         AppUpdater.registerDefaults()
 #if !DEBUG
         if UserDefaults.standard.bool(forKey: AppUpdater.checksAutomaticallyKey) {
             AppUpdater.check(manual: false)
         }
 #endif
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let controller = SleepController.shared
+        guard controller.hasLidChangeInFlight else { return .terminateNow }
+        guard !controller.terminating else { return .terminateLater }
+
+        Task {
+            await controller.finishLidChangesBeforeQuit()
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     func applicationWillTerminate(_ notification: Notification) {

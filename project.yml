@@ -96,6 +96,17 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
+  AmpedTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+      - path: Sources/LatestWinsQueue.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.gustaf.AmpedTests
+        GENERATE_INFOPLIST_FILE: YES
+
   AmpedHelper:
     type: tool
     platform: macOS

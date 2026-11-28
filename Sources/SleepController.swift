@@ -20,7 +20,7 @@ final class SleepController: ObservableObject {
         didSet { mirrorControlState() }
     }
 
-    @Published private(set) var helperEnabled: Bool = HelperClient.shared.isEnabled
+    @Published private(set) var helperState = HelperClient.shared.registrationState
 
     @Published private(set) var launchAtLogin: Bool = LoginItem.isEnabled
 
@@ -31,12 +31,20 @@ final class SleepController: ObservableObject {
     private let displayAssertion = PowerAssertion(type: kIOPMAssertionTypePreventUserIdleDisplaySleep)
     private let lidMonitor = LidMonitor()
     private var batteryTimer: Timer?
+    private lazy var lidQueue = LatestWinsQueue<LidRequest> { [weak self] in await self?.applyLid($0) }
+    private var terminationWaiter: CheckedContinuation<Void, Never>?
+    private(set) var terminating = false
 
     private static let autoOffKey = "autoOffEnabled"
     private static let helperPromptedKey = "helperPrompted"
     private static let lastKeepAwakeKey = "lastActiveKeepAwake"
     private static let lastLidClosedKey = "lastActiveLidClosed"
     private let autoOffThreshold = 20
+
+    private struct LidRequest {
+        let on: Bool
+        let allowPrompt: Bool
+    }
 
     private var helperPrompted: Bool {
         get { UserDefaults.standard.bool(forKey: Self.helperPromptedKey) }
@@ -62,17 +70,18 @@ final class SleepController: ObservableObject {
         if on { rememberActiveCombination() }
     }
 
-    func setActive(_ on: Bool) {
+    func setActive(_ on: Bool) async {
         guard on else {
             keepAwake = false
-            if lidClosed { setLidClosed(false) } else { syncAssertion() }
+            syncAssertion()
+            await setLidClosed(false)
             return
         }
         let restoreKeepAwake = UserDefaults.standard.bool(forKey: Self.lastKeepAwakeKey)
         let restoreLidClosed = UserDefaults.standard.bool(forKey: Self.lastLidClosedKey)
         keepAwake = restoreKeepAwake
         syncAssertion()
-        if restoreLidClosed { setLidClosed(true) }
+        if restoreLidClosed { await setLidClosed(true) }
     }
 
     private func rememberActiveCombination() {
@@ -88,18 +97,26 @@ final class SleepController: ObservableObject {
         ControlCenter.shared.reloadAllControls()
     }
 
-    func setLidClosed(_ on: Bool) {
-        guard on else {
-            _ = Privileged.setDisableSleep(false)
+    func setLidClosed(_ on: Bool) async {
+        await lidQueue.submit(LidRequest(on: on, allowPrompt: true)).value
+    }
+
+    private func applyLid(_ request: LidRequest) async {
+        guard request.on != lidClosed else { return }
+
+        guard request.on else {
+            guard await Privileged.setDisableSleep(false, helperState: helperState, allowPrompt: request.allowPrompt) else { return }
             lidClosed = false
             syncAssertion()
             return
         }
 
-        refreshHelper()
+        guard !terminating else { return }
+        await refreshHelper()
+        if helperState == .ready { helperPrompted = false }
 
-        if !helperEnabled && !helperPrompted {
-            switch Prompts.offerHelperSetup() {
+        if (helperState == .needsApproval || helperState == .notRegistered) && !helperPrompted {
+            switch Prompts.offerHelperSetup(for: helperState) {
             case .cancel:
                 return
             case .setUpHelper:
@@ -111,10 +128,29 @@ final class SleepController: ObservableObject {
             }
         }
 
-        if Privileged.setDisableSleep(true) {
-            lidClosed = true
-            syncAssertion()
-            rememberActiveCombination()
+        guard !terminating else { return }
+        guard await Privileged.setDisableSleep(true, helperState: helperState) else { return }
+        lidClosed = true
+        syncAssertion()
+        rememberActiveCombination()
+    }
+
+    var hasLidChangeInFlight: Bool { lidQueue.pending > 0 }
+
+    func finishLidChangesBeforeQuit() async {
+        terminating = true
+        await withCheckedContinuation { continuation in
+            terminationWaiter = continuation
+            Task {
+                await lidQueue.waitUntilIdle()
+                terminationWaiter?.resume()
+                terminationWaiter = nil
+            }
+            Task {
+                try? await Task.sleep(for: .seconds(12))
+                terminationWaiter?.resume()
+                terminationWaiter = nil
+            }
         }
     }
 
@@ -149,13 +185,15 @@ final class SleepController: ObservableObject {
         _ = try? Process.run(URL(fileURLWithPath: "/usr/bin/pmset"), arguments: ["displaysleepnow"])
     }
 
-    private func setUpHelper() {
-        _ = HelperClient.shared.register()
-        refreshHelper()
-        if !helperEnabled {
-            HelperClient.shared.openSettings()
-            Prompts.explainHelperApproval()
+    func setUpHelper() {
+        HelperClient.shared.register()
+        helperState = HelperClient.shared.registrationState
+        guard helperState != .ready else {
+            helperPrompted = false
+            return
         }
+        HelperClient.shared.openSettings()
+        Prompts.explainHelperApproval()
     }
 
     func setLaunchAtLogin(_ on: Bool) {
@@ -168,16 +206,15 @@ final class SleepController: ObservableObject {
 
     private func tick() {
         refreshBattery()
-        refreshHelper()
+        let registration = HelperClient.shared.registrationState
+        if registration != .ready || helperState != .unresponsive { helperState = registration }
         guard autoOff, onBattery, let percent = batteryPercent, percent <= autoOffThreshold else { return }
         guard keepAwake || lidClosed else { return }
 
-        systemAssertion.disable()
-        displayAssertion.disable()
-        // Without the helper, clamshell mode can't be dropped unattended.
-        if lidClosed { _ = Privileged.setDisableSleep(false, allowPrompt: false) }
         keepAwake = false
-        lidClosed = false
+        syncAssertion()
+        // Without the helper, clamshell mode can't be dropped unattended, so lidClosed stays true if this fails.
+        if lidClosed { lidQueue.submit(LidRequest(on: false, allowPrompt: false)) }
     }
 
     private func refreshBattery() {
@@ -190,15 +227,15 @@ final class SleepController: ObservableObject {
         }
     }
 
-    private func refreshHelper() {
-        helperEnabled = HelperClient.shared.isEnabled
+    func refreshHelper() async {
+        helperState = await HelperClient.shared.checkForThisBuild()
     }
 
     func cleanup() {
         lidMonitor.stop()
         systemAssertion.disable()
         displayAssertion.disable()
-        if lidClosed { _ = Privileged.setDisableSleep(false) }
+        if lidClosed { _ = Privileged.setDisableSleepBlocking(false, helperState: helperState) }
         keepAwake = false
         lidClosed = false
     }
