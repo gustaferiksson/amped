@@ -50,7 +50,7 @@ Or download `Amped-<version>.zip` from the [latest release](https://github.com/g
 
 ## Set up
 
-The first time you turn on Keep Running While Locked, Amped registers its helper and opens System Settings › General › Login Items & Extensions. Approve **Amped** there and lid-closed mode turns on by itself.
+The first time you turn on Keep Running While Locked, Amped registers its helper and opens System Settings. Turn on **Amped** under **Background App Activity** and lid-closed mode turns on by itself.
 
 From then on the toggle is silent, and Auto-off can drop lid-closed mode unattended. You can remove the helper from the same System Settings pane at any time.
 
