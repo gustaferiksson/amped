@@ -8,12 +8,12 @@
 
 Keeps your Mac awake with the lid closed, and locked while it is.
 
-[Download](https://github.com/gustaferiksson/amped/releases/latest) · [Install with Homebrew](#install) · Requires macOS 26
+[Website](https://amped.gustaf.dev) · [Download](https://github.com/gustaferiksson/amped/releases/latest) · [Install with Homebrew](#install) · Requires macOS 26
 
 </div>
 
 <p align="center">
-  <img src="docs/images/settings-sleep.png" width="500" alt="Amped Settings, Sleep tab">
+  <img src="docs/images/menu.png" width="298" alt="Amped's menu with Keep Awake and Keep Running While Locked turned on">
 </p>
 
 ## What it does
