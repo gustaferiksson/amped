@@ -32,22 +32,4 @@ enum SettingsSnapshot {
         }
     }
 }
-
-@MainActor
-enum MenuSnapshot {
-    nonisolated static let output = UserDefaults.standard.string(forKey: "menuSnapshot").map { URL(filePath: $0) }
-
-    static func capture(to output: URL) {
-        for (scheme, url) in [(ColorScheme.light, output), (.dark, output.deletingPathExtension().appendingPathExtension("dark.png"))] {
-            let panel = MenuContent(controller: .shared)
-                .background(Color(nsColor: .windowBackgroundColor))
-                .environment(\.colorScheme, scheme)
-            let renderer = ImageRenderer(content: panel)
-            renderer.scale = 2
-            guard let image = renderer.cgImage else { exit(1) }
-            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: url)
-        }
-        exit(0)
-    }
-}
 #endif
