@@ -62,11 +62,6 @@ final class HelperClient {
         return service.status
     }
 
-    @discardableResult
-    func unregister() -> Bool {
-        do { try service.unregister(); return true } catch { return false }
-    }
-
     func openSettings() {
         SMAppService.openSystemSettingsLoginItems()
     }
@@ -91,7 +86,7 @@ final class HelperClient {
         }
 
         UserDefaults.standard.set(currentBuild, forKey: Self.checkedBuildKey)
-        unregister()
+        // Unregister then register left the helper unregistered after the 0.4.0 update; register alone resubmits the launchd job.
         register()
         guard service.status == .enabled else { return registrationState }
         return await responds() ? .ready : .unresponsive
