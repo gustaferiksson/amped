@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 @MainActor
 enum Privileged {
@@ -7,6 +7,9 @@ enum Privileged {
             return true
         }
         guard allowPrompt else { return false }
+        NSApp.activate()
+        // The prompt blocks the main thread; without this pause the status menu is still closing and the password field gets no keyboard.
+        try? await Task.sleep(for: .milliseconds(200))
         return runAdmin(enabled)
     }
 
@@ -14,6 +17,7 @@ enum Privileged {
         if helperState != .unresponsive, HelperClient.shared.setDisableSleepBlocking(enabled) {
             return true
         }
+        NSApp.activate()
         return runAdmin(enabled)
     }
 
