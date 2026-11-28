@@ -27,8 +27,8 @@ struct LidClosedRow: View {
                 symbol: "laptopcomputer",
                 tint: .accentColor,
                 title: "Keep Running While Locked",
-                subtitle: controller.lidClosed ? "On · locks when the lid closes" : "Off",
-                isOn: controller.lidClosed
+                subtitle: controller.pendingLidClosed.map { $0 ? "Turning on…" : "Turning off…" } ?? (controller.lidClosed ? "On · locks when the lid closes" : "Off"),
+                isOn: controller.pendingLidClosed ?? controller.lidClosed
             )
         }
     }

@@ -12,6 +12,8 @@ final class SleepController: ObservableObject {
         didSet { mirrorControlState() }
     }
 
+    @Published private(set) var pendingLidClosed: Bool?
+
     @Published private(set) var lidClosed = false {
         didSet { mirrorControlState() }
     }
@@ -98,7 +100,9 @@ final class SleepController: ObservableObject {
     }
 
     func setLidClosed(_ on: Bool) async {
+        pendingLidClosed = on
         await lidQueue.submit(LidRequest(on: on, allowPrompt: true)).value
+        if !hasLidChangeInFlight { pendingLidClosed = nil }
     }
 
     private func applyLid(_ request: LidRequest) async {
