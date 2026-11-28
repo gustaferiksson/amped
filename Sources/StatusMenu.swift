@@ -114,7 +114,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleLidClosed() {
-        menu.cancelTracking()
+        // Without a ready helper this path shows an alert or the admin password prompt, which can't sit over an open menu.
+        if controller.helperState != .ready { menu.cancelTracking() }
         Task { await controller.setLidClosed(!controller.lidClosed) }
     }
 
