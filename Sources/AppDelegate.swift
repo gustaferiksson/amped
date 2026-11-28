@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusMenu = StatusMenu(controller: .shared)
+    private let terminationSignal = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
 #if DEBUG
@@ -11,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 #endif
+        // macOS sends SIGTERM when Amped's background item is switched off; quitting through AppKit still clears disablesleep.
+        signal(SIGTERM, SIG_IGN)
+        terminationSignal.setEventHandler { NSApp.terminate(nil) }
+        terminationSignal.resume()
         statusMenu.install()
         Task { await SleepController.shared.refreshHelper() }
         AppUpdater.registerDefaults()
