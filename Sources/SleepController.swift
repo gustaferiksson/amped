@@ -38,7 +38,6 @@ final class SleepController: ObservableObject {
     private(set) var terminating = false
 
     private static let autoOffKey = "autoOffEnabled"
-    private static let helperPromptedKey = "helperPrompted"
     private static let lastKeepAwakeKey = "lastActiveKeepAwake"
     private static let lastLidClosedKey = "lastActiveLidClosed"
     private let autoOffThreshold = 20
@@ -46,11 +45,6 @@ final class SleepController: ObservableObject {
     private struct LidRequest {
         let on: Bool
         let allowPrompt: Bool
-    }
-
-    private var helperPrompted: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.helperPromptedKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.helperPromptedKey) }
     }
 
     private init() {
@@ -117,19 +111,9 @@ final class SleepController: ObservableObject {
 
         guard !terminating else { return }
         await refreshHelper()
-        if helperState == .ready { helperPrompted = false }
-
-        if (helperState == .needsApproval || helperState == .notRegistered) && !helperPrompted {
-            switch Prompts.offerHelperSetup(for: helperState) {
-            case .cancel:
-                return
-            case .setUpHelper:
-                setUpHelper()
-                // Not marked prompted, so the offer reappears until the daemon is approved.
-                return
-            case .justThisTime:
-                helperPrompted = true
-            }
+        if helperState == .notRegistered {
+            HelperClient.shared.register()
+            helperState = HelperClient.shared.registrationState
         }
 
         guard !terminating else { return }
@@ -192,12 +176,8 @@ final class SleepController: ObservableObject {
     func setUpHelper() {
         HelperClient.shared.register()
         helperState = HelperClient.shared.registrationState
-        guard helperState != .ready else {
-            helperPrompted = false
-            return
-        }
+        guard helperState != .ready else { return }
         HelperClient.shared.openSettings()
-        Prompts.explainHelperApproval()
     }
 
     func setLaunchAtLogin(_ on: Bool) {
