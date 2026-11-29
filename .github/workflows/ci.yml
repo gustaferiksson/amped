@@ -23,6 +23,9 @@ jobs:
       - name: Build (ad-hoc, unsigned)
         run: ./build.sh
 
+      - name: Unit tests
+        run: xcodebuild test -project Amped.xcodeproj -scheme AmpedTests -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO
+
       - name: Verify the app icon compiled into the bundle
         run: |
           set -euo pipefail
