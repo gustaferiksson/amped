@@ -42,6 +42,7 @@ final class SleepController: ObservableObject {
     private static let autoOffKey = "autoOffEnabled"
     private static let lastKeepAwakeKey = "lastActiveKeepAwake"
     private static let lastLidClosedKey = "lastActiveLidClosed"
+    private static let sleepDisabledKey = "sleepDisabled"
     private let autoOffThreshold = 20
 
     private init() {
@@ -55,6 +56,13 @@ final class SleepController: ObservableObject {
             MainActor.assumeIsolated { self?.handleLidClosed() }
         }
         mirrorControlState()
+        if sleepDisabled { lidQueue.submit(false) }
+    }
+
+    // Outlives the process like disablesleep does, so a launch after a crash or power loss knows to clear it.
+    private var sleepDisabled: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.sleepDisabledKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.sleepDisabledKey) }
     }
 
     func setKeepAwake(_ on: Bool) {
@@ -98,10 +106,12 @@ final class SleepController: ObservableObject {
     }
 
     private func applyLid(_ on: Bool) async {
-        guard on != lidClosed else { return }
+        guard on ? !lidClosed : lidClosed || sleepDisabled else { return }
 
         guard on else {
+            await refreshHelper()
             guard await HelperClient.shared.setDisableSleep(false) else { return }
+            sleepDisabled = false
             lidClosed = false
             syncAssertion()
             return
@@ -121,6 +131,7 @@ final class SleepController: ObservableObject {
         }
 
         guard !terminating else { return }
+        sleepDisabled = true
         guard await HelperClient.shared.setDisableSleep(true) else {
             helperState = .unresponsive
             return
@@ -247,7 +258,7 @@ final class SleepController: ObservableObject {
         lidMonitor.stop()
         systemAssertion.disable()
         displayAssertion.disable()
-        if lidClosed { _ = HelperClient.shared.setDisableSleepBlocking(false) }
+        if lidClosed, HelperClient.shared.setDisableSleepBlocking(false) { sleepDisabled = false }
         keepAwake = false
         lidClosed = false
     }

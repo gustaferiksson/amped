@@ -10,13 +10,20 @@ enum HelperState {
 
 private enum CallOutcome {
     case replied(Bool)
+    case holding(NSXPCConnection)
     case dropped
     case timedOut
 
     var succeeded: Bool {
         if case .replied(true) = self { return true }
+        if case .holding = self { return true }
         return false
     }
+}
+
+private enum AfterSuccess {
+    case disconnect
+    case stayConnected
 }
 
 private final class Once: @unchecked Sendable {
@@ -44,6 +51,7 @@ final class HelperClient {
     private static let checkedBuildKey = "helperCheckedBuild"
 
     private var checking: Task<HelperState, Never>?
+    private var sleepHold: NSXPCConnection?
 
     private var service: SMAppService { SMAppService.daemon(plistName: HelperConstants.plistName) }
     private var currentBuild: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "" }
@@ -94,8 +102,15 @@ final class HelperClient {
 
     func setDisableSleep(_ enabled: Bool) async -> Bool {
         guard service.status == .enabled else { return false }
-        let outcome = await callWithRetry { proxy, reply in proxy.setDisableSleep(enabled, withReply: reply) }
-        return outcome.succeeded
+        let outcome = await callWithRetry(afterSuccess: enabled ? .stayConnected : .disconnect) { proxy, reply in
+            proxy.setDisableSleep(enabled, withReply: reply)
+        }
+        guard outcome.succeeded else { return false }
+
+        sleepHold?.invalidate()
+        sleepHold = nil
+        if case .holding(let connection) = outcome { sleepHold = connection }
+        return true
     }
 
     // Quit can't await, so this blocks; the timeout fires off the main queue, so it can't deadlock there.
@@ -117,23 +132,29 @@ final class HelperClient {
     }
 
     // A stale helper drops its first connection and launchd then spawns the current one; a timeout is never retried.
-    private func callWithRetry(_ invoke: @escaping @Sendable (HelperProtocol, @escaping @Sendable (Bool) -> Void) -> Void) async -> CallOutcome {
-        let first = await callAsync(invoke)
+    private func callWithRetry(
+        afterSuccess: AfterSuccess = .disconnect,
+        _ invoke: @escaping @Sendable (HelperProtocol, @escaping @Sendable (Bool) -> Void) -> Void
+    ) async -> CallOutcome {
+        let first = await callAsync(afterSuccess, invoke)
         guard case .dropped = first else { return first }
         try? await Task.sleep(for: .milliseconds(300))
-        return await callAsync(invoke)
+        return await callAsync(afterSuccess, invoke)
     }
 
-    private func callAsync(_ invoke: @escaping @Sendable (HelperProtocol, @escaping @Sendable (Bool) -> Void) -> Void) async -> CallOutcome {
+    private func callAsync(
+        _ afterSuccess: AfterSuccess,
+        _ invoke: @escaping @Sendable (HelperProtocol, @escaping @Sendable (Bool) -> Void) -> Void
+    ) async -> CallOutcome {
         await withCheckedContinuation { continuation in
-            call(invoke) { continuation.resume(returning: $0) }
+            call(afterSuccess, invoke) { continuation.resume(returning: $0) }
         }
     }
 
     private func callBlocking(_ invoke: @escaping @Sendable (HelperProtocol, @escaping @Sendable (Bool) -> Void) -> Void) -> CallOutcome {
         let semaphore = DispatchSemaphore(value: 0)
         let box = OutcomeBox()
-        call(invoke) {
+        call(.disconnect, invoke) {
             box.value = $0
             semaphore.signal()
         }
@@ -142,6 +163,7 @@ final class HelperClient {
     }
 
     private nonisolated func call(
+        _ afterSuccess: AfterSuccess,
         _ invoke: @escaping @Sendable (HelperProtocol, @escaping @Sendable (Bool) -> Void) -> Void,
         completion: @escaping @Sendable (CallOutcome) -> Void
     ) {
@@ -154,7 +176,7 @@ final class HelperClient {
         let once = Once()
         let finish: @Sendable (CallOutcome) -> Void = { outcome in
             guard once.claim() else { return }
-            connection.invalidate()
+            if case .holding = outcome {} else { connection.invalidate() }
             completion(outcome)
         }
         connection.interruptionHandler = { finish(.dropped) }
@@ -166,7 +188,7 @@ final class HelperClient {
             return
         }
 
-        invoke(proxy) { finish(.replied($0)) }
+        invoke(proxy) { finish($0 && afterSuccess == .stayConnected ? .holding(connection) : .replied($0)) }
         DispatchQueue.global().asyncAfter(deadline: .now() + 5) { finish(.timedOut) }
     }
 }

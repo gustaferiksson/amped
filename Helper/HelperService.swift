@@ -1,16 +1,36 @@
 import Foundation
 
 final class HelperService: NSObject, HelperProtocol {
+    // Main queue only. The connection that turned disablesleep on; losing it means Amped died without turning it off.
+    private static var holder: HelperService?
+
     func setDisableSleep(_ enabled: Bool, withReply reply: @escaping (Bool) -> Void) {
+        DispatchQueue.main.async {
+            let succeeded = Self.runPmset(disableSleep: enabled)
+            if succeeded { Self.holder = enabled ? self : nil }
+            reply(succeeded)
+        }
+    }
+
+    func connectionEnded() {
+        if Self.holder === self { Self.releaseSleep() }
+    }
+
+    static func releaseSleep() {
+        guard holder != nil, runPmset(disableSleep: false) else { return }
+        holder = nil
+    }
+
+    private static func runPmset(disableSleep: Bool) -> Bool {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
-        process.arguments = ["-a", "disablesleep", enabled ? "1" : "0"]
+        process.arguments = ["-a", "disablesleep", disableSleep ? "1" : "0"]
         do {
             try process.run()
             process.waitUntilExit()
-            reply(process.terminationStatus == 0)
+            return process.terminationStatus == 0
         } catch {
-            reply(false)
+            return false
         }
     }
 
@@ -29,9 +49,13 @@ final class HelperListenerDelegate: NSObject, NSXPCListenerDelegate {
             connection.setCodeSigningRequirement(requirement)
         }
         connection.exportedInterface = NSXPCInterface(with: HelperProtocol.self)
-        connection.exportedObject = HelperService()
+        let service = HelperService()
+        connection.exportedObject = service
         connection.invalidationHandler = { [weak self] in
-            DispatchQueue.main.async { self?.connectionEnded() }
+            DispatchQueue.main.async {
+                service.connectionEnded()
+                self?.connectionEnded()
+            }
         }
         DispatchQueue.main.async { self.connectionStarted() }
         connection.resume()
