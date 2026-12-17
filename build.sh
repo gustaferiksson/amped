@@ -8,11 +8,11 @@
 # Signed, notarization-ready build (helper works) — set in .env:
 #     DEVELOPMENT_TEAM=XXXXXXXXXX
 #     CODE_SIGN_IDENTITY="Developer ID Application"
-#     ./build.sh        # then: ./notarize.sh
+#     ./build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Optional local config (git-ignored): DEVELOPMENT_TEAM, CODE_SIGN_IDENTITY, NOTARY_PROFILE.
+# Optional local config (git-ignored): DEVELOPMENT_TEAM, CODE_SIGN_IDENTITY.
 if [[ -f .env ]]; then
   set -a
   # shellcheck source=/dev/null
@@ -67,7 +67,6 @@ if [[ "$SIGN_ID" == "-" ]]; then
   echo "✅ Built dist/Amped.app  (ad-hoc — helper inactive, password fallback)"
 else
   echo "✅ Built dist/Amped.app  (Developer ID, hardened runtime, secure timestamp)"
-  echo "   Notarize: ./notarize.sh"
 fi
 echo "   Launch:   open dist/Amped.app"
 echo "   Install:  cp -R dist/Amped.app /Applications/"

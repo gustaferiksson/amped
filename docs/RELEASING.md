@@ -84,11 +84,6 @@ When it's green:
 
 ## Notes
 
-- **Local releases still work** without any of this: a signed `./build.sh` then
-  `./notarize.sh` using a local keychain profile (`NOTARY_PROFILE`). See
-  [`SHIPPING.md`](../SHIPPING.md). The CI path just uses the API-key credentials instead.
 - **Action pinning:** workflow `uses:` are pinned to a commit SHA (not a moving
   tag) so the code that runs with your signing secrets can't change under you.
   To update, bump the SHA and its `# vX.Y.Z` comment.
-- **First release:** `Casks/amped.rb` ships with placeholder `version`/`sha256`;
-  the first tagged release fills them in.
