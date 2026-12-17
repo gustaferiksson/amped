@@ -5,7 +5,6 @@ it up next, human or agent.
 
 | Where | What belongs there |
 | --- | --- |
-| [`architecture.md`](architecture.md) | Domain knowledge — macOS behaviour and terms the code assumes but does not explain. |
 | [`debt.md`](debt.md) | Known compromises, why they were tolerated, what would trigger fixing them. |
 | [`working-notes/`](working-notes/) | Dated log of turns with nothing durable to record. Prunable. |
 | [`RELEASING.md`](RELEASING.md) | The release procedure. |
