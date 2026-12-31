@@ -40,6 +40,23 @@ If you do keep a dummy plug or a real display connected, Amped treats it as a de
 
 Amped starts with Keep Awake and Keep Running While Locked **off**, so it never surprises you by blocking sleep or asking for a password, and it always restores normal sleep when it quits.
 
+## Command line
+
+```sh
+amped on | off         # same as the Amped control in Control Center
+amped awake on | off   # Keep Awake only
+amped lid on | off     # Keep Running While Locked only
+amped status --json    # {"autoOff":true,"keepAwake":true,"lidClosed":true}
+```
+
+A command starts Amped if it isn't running, returns once the change has taken effect and exits with an error if it didn't. `status` never starts Amped.
+
+Homebrew installs `amped` for you. If you downloaded the zip, link it yourself:
+
+```sh
+sudo ln -s /Applications/Amped.app/Contents/Helpers/amped /usr/local/bin/amped
+```
+
 ## Install
 
 ```sh
