@@ -48,9 +48,12 @@ final class SleepController: ObservableObject {
         UserDefaults.standard.register(defaults: [Self.lastKeepAwakeKey: true])
         autoOff = UserDefaults.standard.bool(forKey: AmpedDefaults.autoOffSettingKey)
         refreshBattery()
-        batteryTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+        let batteryTimer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        // A scheduled timer pauses while a dialog or menu is open.
+        RunLoop.main.add(batteryTimer, forMode: .common)
+        self.batteryTimer = batteryTimer
         lidMonitor.start { [weak self] in
             MainActor.assumeIsolated { self?.handleLidClosed() }
         }
