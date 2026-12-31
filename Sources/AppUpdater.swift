@@ -29,19 +29,19 @@ enum AppUpdater {
         clearStaging()
         Task { @MainActor in
             guard let latest = await fetchLatest() else {
-                if manual { alert("Update check failed", "Could not reach github.com.") }
+                if manual { await alert("Update check failed", "Could not reach github.com.") }
                 return
             }
             guard isNewer(latest.version, than: current) else {
-                if manual { alert("You’re up to date", "\(appName) \(current) is the latest version.") }
+                if manual { await alert("You’re up to date", "\(appName) \(current) is the latest version.") }
                 return
             }
-            offer(version: latest.version, asset: latest.asset, page: latest.page)
+            await offer(version: latest.version, asset: latest.asset, page: latest.page)
         }
     }
 
     @MainActor
-    private static func offer(version: String, asset: URL?, page: URL) {
+    private static func offer(version: String, asset: URL?, page: URL) async {
         let installable = asset != nil && isSelfUpdatable
             && FileManager.default.isWritableFile(atPath: installDir.path)
         let panel = NSAlert()
@@ -51,8 +51,7 @@ enum AppUpdater {
             : "\(appName) can’t update itself where it is installed — download it from GitHub."
         panel.addButton(withTitle: installable ? "Install" : "Download")
         panel.addButton(withTitle: "Later")
-        NSApp.activate()
-        guard panel.runModal() == .alertFirstButtonReturn else { return }
+        guard await answer(to: panel) == .alertFirstButtonReturn else { return }
         guard installable, let asset else {
             NSWorkspace.shared.open(page)
             return
@@ -69,30 +68,41 @@ enum AppUpdater {
                 NSApp.terminate(nil)
             } catch {
                 clearStaging()
-                failed(error.localizedDescription, page: page)
+                await failed(error.localizedDescription, page: page)
             }
         }
     }
 
     @MainActor
-    private static func failed(_ reason: String, page: URL) {
+    private static func failed(_ reason: String, page: URL) async {
         let panel = NSAlert()
         panel.messageText = "\(appName) could not install the update"
         panel.informativeText = "\(reason)\n\nYou can download it from GitHub instead."
         panel.addButton(withTitle: "Download")
         panel.addButton(withTitle: "Later")
-        NSApp.activate()
-        guard panel.runModal() == .alertFirstButtonReturn else { return }
+        guard await answer(to: panel) == .alertFirstButtonReturn else { return }
         NSWorkspace.shared.open(page)
     }
 
     @MainActor
-    private static func alert(_ title: String, _ body: String) {
+    private static func alert(_ title: String, _ body: String) async {
         let panel = NSAlert()
         panel.messageText = title
         panel.informativeText = body
-        NSApp.activate()
-        panel.runModal()
+        _ = await answer(to: panel)
+    }
+
+    // runModal called straight from a task blocks every other main-actor task until the click.
+    @MainActor
+    private static func answer(to panel: NSAlert) async -> NSApplication.ModalResponse {
+        await withCheckedContinuation { continuation in
+            RunLoop.main.perform {
+                MainActor.assumeIsolated {
+                    NSApp.activate()
+                    continuation.resume(returning: panel.runModal())
+                }
+            }
+        }
     }
 
     private static func fetchLatest() async -> (version: String, asset: URL?, page: URL)? {
