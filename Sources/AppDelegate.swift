@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         terminationSignal.setEventHandler { NSApp.terminate(nil) }
         terminationSignal.resume()
         statusMenu.install()
+        CommandServer.start()
         Task { await SleepController.shared.refreshHelper() }
         AppUpdater.registerDefaults()
 #if !DEBUG
