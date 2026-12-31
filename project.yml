@@ -38,6 +38,12 @@ targets:
           # signature with ad-hoc. The helper is signed by its target; the app's
           # final signing seals it.
           codeSign: false
+      # Not next to the app's executable: "amped" and "Amped" are the same file name on a case-insensitive disk.
+      - target: AmpedCLI
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
+          codeSign: false
     postBuildScripts:
       - name: Embed LaunchDaemon plist
         basedOnDependencyAnalysis: false
@@ -106,6 +112,22 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.gustaf.AmpedTests
         GENERATE_INFOPLIST_FILE: YES
+
+  AmpedCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - path: CLI
+      - path: Shared/AmpedDefaults.swift
+      - path: Shared/CommandSocket.swift
+      - path: Shared/HelperConstants.swift
+    settings:
+      base:
+        PRODUCT_NAME: amped
+        PRODUCT_MODULE_NAME: AmpedCLI
+        PRODUCT_BUNDLE_IDENTIFIER: dev.gustaf.Amped.CLI
+        SKIP_INSTALL: YES
+        ENABLE_HARDENED_RUNTIME: YES
 
   AmpedHelper:
     type: tool
