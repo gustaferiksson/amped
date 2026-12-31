@@ -39,7 +39,6 @@ final class SleepController: ObservableObject {
     private var terminationWaiter: CheckedContinuation<Void, Never>?
     private(set) var terminating = false
 
-    private static let autoOffKey = "autoOffEnabled"
     private static let lastKeepAwakeKey = "lastActiveKeepAwake"
     private static let lastLidClosedKey = "lastActiveLidClosed"
     private static let sleepDisabledKey = "sleepDisabled"
@@ -47,7 +46,7 @@ final class SleepController: ObservableObject {
 
     private init() {
         UserDefaults.standard.register(defaults: [Self.lastKeepAwakeKey: true])
-        autoOff = UserDefaults.standard.bool(forKey: Self.autoOffKey)
+        autoOff = UserDefaults.standard.bool(forKey: AmpedDefaults.autoOffSettingKey)
         refreshBattery()
         batteryTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
@@ -71,18 +70,18 @@ final class SleepController: ObservableObject {
         if on { rememberActiveCombination() }
     }
 
-    func setActive(_ on: Bool) async {
+    @discardableResult
+    func setActive(_ on: Bool) async -> Bool {
         guard on else {
             keepAwake = false
             syncAssertion()
-            await setLidClosed(false)
-            return
+            return await setLidClosed(false)
         }
         let restoreKeepAwake = UserDefaults.standard.bool(forKey: Self.lastKeepAwakeKey)
         let restoreLidClosed = UserDefaults.standard.bool(forKey: Self.lastLidClosedKey)
         keepAwake = restoreKeepAwake
         syncAssertion()
-        if restoreLidClosed { await setLidClosed(true) }
+        return restoreLidClosed ? await setLidClosed(true) : true
     }
 
     private func rememberActiveCombination() {
@@ -98,11 +97,13 @@ final class SleepController: ObservableObject {
         ControlCenter.shared.reloadAllControls()
     }
 
-    func setLidClosed(_ on: Bool) async {
+    @discardableResult
+    func setLidClosed(_ on: Bool) async -> Bool {
         approvalWait?.cancel()
         pendingLidClosed = on
         await lidQueue.submit(on).value
         if !hasLidChangeInFlight { pendingLidClosed = nil }
+        return lidClosed == on
     }
 
     private func applyLid(_ on: Bool) async {
@@ -192,7 +193,7 @@ final class SleepController: ObservableObject {
 
     func setAutoOff(_ on: Bool) {
         autoOff = on
-        UserDefaults.standard.set(on, forKey: Self.autoOffKey)
+        UserDefaults.standard.set(on, forKey: AmpedDefaults.autoOffSettingKey)
         if on { tick() }
     }
 

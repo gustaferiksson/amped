@@ -5,4 +5,5 @@ enum AmpedDefaults {
     static let isActiveKey = "isActive"
     static let lidClosedKey = "lidClosed"
     static let autoOffKey = "autoOff"
+    static let autoOffSettingKey = "autoOffEnabled"
 }
