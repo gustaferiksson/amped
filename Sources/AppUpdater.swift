@@ -157,6 +157,7 @@ enum AppUpdater {
     }
 
     // The helper waits for this process to exit, so it must be spawned before the app terminates.
+    @MainActor
     private static func spawnSwap(staged: URL) throws {
         let target = Bundle.main.bundleURL
         guard let installed = bundleVersion(of: target) else {
@@ -169,7 +170,11 @@ enum AppUpdater {
         try swapScript.write(toFile: script, atomically: true, encoding: .utf8)
         let helper = Process()
         helper.executableURL = URL(fileURLWithPath: "/bin/sh")
-        helper.arguments = [script, "\(getpid())", staged.path, target.path, installed]
+        let controller = SleepController.shared
+        helper.arguments = [
+            script, "\(getpid())", staged.path, target.path, installed,
+            controller.keepAwake ? "1" : "0", controller.lidClosed ? "1" : "0",
+        ]
         try helper.run()
     }
 
@@ -210,7 +215,7 @@ enum AppUpdater {
     #!/bin/sh
     set -u
     [ "$(id -u)" = "0" ] && exit 1
-    pid=$1; staged=$2; target=$3; expected=$4
+    pid=$1; staged=$2; target=$3; expected=$4; keep_awake=$5; lid_closed=$6
     i=0
     while kill -0 "$pid" 2>/dev/null && [ "$i" -lt 300 ]; do sleep 0.2; i=$((i+1)); done
     kill -0 "$pid" 2>/dev/null && exit 1
@@ -228,7 +233,7 @@ enum AppUpdater {
     fi
     rm -rf "$backup"
     rm -rf "$(dirname "$staged")"
-    open "$target"
+    open "$target" --args -\(SleepController.resumeKeepAwakeKey) "$keep_awake" -\(SleepController.resumeLidClosedKey) "$lid_closed"
     rm -f "$0"
     exit 0
     """

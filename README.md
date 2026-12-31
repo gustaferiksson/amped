@@ -38,7 +38,7 @@ If you do keep a dummy plug or a real display connected, Amped treats it as a de
 | **Settings** | Launch at login, menu bar visibility, the sleep toggles with a full explanation of each, and updates. |
 | **Updates** | Checks GitHub Releases at launch and installs new versions in place. |
 
-Amped starts with Keep Awake and Keep Running While Locked **off**, so it never surprises you by blocking sleep or asking for a password, and it always restores normal sleep when it quits.
+Amped starts with Keep Awake and Keep Running While Locked **off**, so it never surprises you by blocking sleep or asking for a password, and it always restores normal sleep when it quits. When it installs an update, it turns back on whatever was on before.
 
 ## Command line
 

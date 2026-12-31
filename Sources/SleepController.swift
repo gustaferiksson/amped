@@ -42,6 +42,8 @@ final class SleepController: ObservableObject {
     private static let lastKeepAwakeKey = "lastActiveKeepAwake"
     private static let lastLidClosedKey = "lastActiveLidClosed"
     private static let sleepDisabledKey = "sleepDisabled"
+    nonisolated static let resumeKeepAwakeKey = "resumeKeepAwake"
+    nonisolated static let resumeLidClosedKey = "resumeLidClosed"
     private let autoOffThreshold = 20
 
     private init() {
@@ -85,6 +87,12 @@ final class SleepController: ObservableObject {
         keepAwake = restoreKeepAwake
         syncAssertion()
         return restoreLidClosed ? await setLidClosed(true) : true
+    }
+
+    // Set only as launch arguments by the updater's relaunch, so any other launch still starts off.
+    func resumeAfterUpdate() async {
+        if UserDefaults.standard.bool(forKey: Self.resumeKeepAwakeKey) { setKeepAwake(true) }
+        if UserDefaults.standard.bool(forKey: Self.resumeLidClosedKey) { await setLidClosed(true) }
     }
 
     private func rememberActiveCombination() {

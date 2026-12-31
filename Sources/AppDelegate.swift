@@ -18,7 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         terminationSignal.resume()
         statusMenu.install()
         CommandServer.start()
-        Task { await SleepController.shared.refreshHelper() }
+        Task {
+            await SleepController.shared.resumeAfterUpdate()
+            await SleepController.shared.refreshHelper()
+        }
         AppUpdater.registerDefaults()
 #if !DEBUG
         if UserDefaults.standard.bool(forKey: AppUpdater.checksAutomaticallyKey) {
